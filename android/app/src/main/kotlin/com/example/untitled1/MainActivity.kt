@@ -1,77 +1,13 @@
 package com.example.untitled1
 
-//sorunsuz kod
-/*
 
-
-import android.app.Activity
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.view.TextureView
 import android.widget.Toast
-import com.pedro.rtspserver.RtspServerCamera1
-import com.pedro.common.ConnectChecker
-import com.pedro.rtspserver.server.ClientListener
-import com.pedro.rtspserver.server.ServerClient
-
-class CameraDemoActivity : Activity(), ConnectChecker, ClientListener {
-
-    private lateinit var rtspServerCamera1: RtspServerCamera1
-    private lateinit var textureView: TextureView
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-
-        // Basit bir TextureView oluştur
-        textureView = TextureView(this)
-        setContentView(textureView)
-
-        // RTSP server camera1 initialization
-        rtspServerCamera1 = RtspServerCamera1(textureView, this, 1935)
-        rtspServerCamera1.streamClient.setClientListener(this)
-
-        // Otomatik preview ve stream başlat
-        if (rtspServerCamera1.prepareAudio() && rtspServerCamera1.prepareVideo()) {
-            rtspServerCamera1.startPreview()
-            rtspServerCamera1.startStream()
-            Toast.makeText(this, "Streaming started!", Toast.LENGTH_SHORT).show()
-        } else {
-            Toast.makeText(this, "Cannot prepare stream", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    // ConnectChecker callbacks
-    override fun onConnectionSuccess() {
-        Toast.makeText(this, "RTSP Connected", Toast.LENGTH_SHORT).show()
-    }
-
-    override fun onConnectionFailed(reason: String) {
-        Toast.makeText(this, "Connection failed: $reason", Toast.LENGTH_SHORT).show()
-    }
-
-    override fun onConnectionStarted(url: String) {}
-    override fun onDisconnect() {
-        Toast.makeText(this, "Disconnected", Toast.LENGTH_SHORT).show()
-    }
-    override fun onAuthError() {}
-    override fun onAuthSuccess() {}
-
-    // ClientListener callbacks
-    override fun onClientConnected(client: ServerClient) {
-        Toast.makeText(this, "Client connected: ${client.getAddress()}", Toast.LENGTH_SHORT).show()
-    }
-
-    override fun onClientDisconnected(client: ServerClient) {
-        Toast.makeText(this, "Client disconnected: ${client.getAddress()}", Toast.LENGTH_SHORT).show()
-    }
-
-    override fun onClientNewBitrate(bitrate: Long, client: ServerClient) {}
-}
-
-*/
-
-import android.os.Bundle
-import android.view.TextureView
-import android.widget.Toast
+import androidx.core.app.ActivityCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.plugin.common.MethodChannel
 import com.pedro.rtspserver.RtspServerCamera1
@@ -84,8 +20,15 @@ class CameraDemoActivity : FlutterActivity(), ConnectChecker, ClientListener {
 
     private lateinit var rtspServerCamera1: RtspServerCamera1
     private lateinit var textureView: TextureView
-
     private val CHANNEL = "com.example.rtsp/method"
+
+    // İzinler ve request code
+    private val PERMISSIONS = arrayOf(
+        Manifest.permission.CAMERA,
+        Manifest.permission.RECORD_AUDIO,
+        Manifest.permission.WRITE_EXTERNAL_STORAGE
+    )
+    private val REQUEST_PERMISSIONS_CODE = 101
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -94,7 +37,26 @@ class CameraDemoActivity : FlutterActivity(), ConnectChecker, ClientListener {
         textureView = TextureView(this)
         setContentView(textureView)
 
-        // RTSP server camera init
+        // İzinleri kontrol et ve gerekirse iste
+        checkPermissions()
+    }
+
+    private fun checkPermissions() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val missing = PERMISSIONS.filter {
+                ActivityCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+            }
+            if (missing.isNotEmpty()) {
+                ActivityCompat.requestPermissions(this, missing.toTypedArray(), REQUEST_PERMISSIONS_CODE)
+            } else {
+                initRtspCamera()
+            }
+        } else {
+            initRtspCamera()
+        }
+    }
+
+    private fun initRtspCamera() {
         rtspServerCamera1 = RtspServerCamera1(textureView, this, 1935)
         rtspServerCamera1.streamClient.setClientListener(this)
 
@@ -141,6 +103,21 @@ class CameraDemoActivity : FlutterActivity(), ConnectChecker, ClientListener {
                     }
                 }
                 else -> result.notImplemented()
+            }
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_PERMISSIONS_CODE) {
+            if (grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
+                initRtspCamera()
+            } else {
+                Toast.makeText(this, "All permissions are required", Toast.LENGTH_LONG).show()
             }
         }
     }
