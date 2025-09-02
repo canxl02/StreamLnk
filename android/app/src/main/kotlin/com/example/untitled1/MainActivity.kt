@@ -1,6 +1,5 @@
 package com.example.untitled1
 
-
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -8,7 +7,10 @@ import android.os.Bundle
 import android.view.TextureView
 import android.widget.Toast
 import androidx.core.app.ActivityCompat
+import android.widget.FrameLayout
+import android.view.ViewGroup
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import com.pedro.rtspserver.RtspServerCamera1
 import com.pedro.common.ConnectChecker
@@ -22,7 +24,7 @@ class CameraDemoActivity : FlutterActivity(), ConnectChecker, ClientListener {
     private lateinit var textureView: TextureView
     private val CHANNEL = "com.example.rtsp/method"
 
-    // İzinler ve request code
+    // İzinler
     private val PERMISSIONS = arrayOf(
         Manifest.permission.CAMERA,
         Manifest.permission.RECORD_AUDIO,
@@ -30,46 +32,59 @@ class CameraDemoActivity : FlutterActivity(), ConnectChecker, ClientListener {
     )
     private val REQUEST_PERMISSIONS_CODE = 101
 
+
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // TextureView oluştur ve setContentView
+        // 1) TextureView oluştur; bunu decorView'a index 0 olarak ekliyoruz
         textureView = TextureView(this)
-        setContentView(textureView)
+        val lp = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        )
+        val decor = window.decorView as ViewGroup
+        decor.addView(textureView, 0, lp) // index 0 -> en arkada
 
-        // İzinleri kontrol et ve gerekirse iste
+        // 2) İzinleri kontrol et / iste
         checkPermissions()
     }
 
-    private fun checkPermissions() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            val missing = PERMISSIONS.filter {
-                ActivityCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
+            if (!::rtspServerCamera1.isInitialized) {
+                result.error("NOT_INITIALIZED", "RTSP camera not initialized or permissions not granted", null)
+                return@setMethodCallHandler
             }
-            if (missing.isNotEmpty()) {
-                ActivityCompat.requestPermissions(this, missing.toTypedArray(), REQUEST_PERMISSIONS_CODE)
-            } else {
-                initRtspCamera()
-            }
-        } else {
-            initRtspCamera()
-        }
-    }
 
-    private fun initRtspCamera() {
-        rtspServerCamera1 = RtspServerCamera1(textureView, this, 1935)
-        rtspServerCamera1.streamClient.setClientListener(this)
-
-        // Flutter MethodChannel
-        MethodChannel(flutterEngine!!.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
+
+
+                //Yayını başlatmadan önce kamera testi için.
+                "startPreview" -> {
+                    try {
+                        if (::rtspServerCamera1.isInitialized) {
+                            if (!rtspServerCamera1.isOnPreview) {
+                                rtspServerCamera1.startPreview()
+                                result.success("Preview started")
+                            } else result.success("Preview already running")
+                        } else result.error("NOT_INITIALIZED", "Camera not initialized", null)
+                    } catch (e: Exception) {
+                        result.error("PREVIEW_ERROR", e.message, null)
+                    }
+                }
                 "startStream" -> {
-                    if (!rtspServerCamera1.isStreaming) {
-                        if (rtspServerCamera1.prepareAudio() && rtspServerCamera1.prepareVideo()) {
-                            rtspServerCamera1.startStream()
-                            result.success("Streaming started")
-                        } else result.error("STREAM_ERROR", "Cannot prepare stream", null)
-                    } else result.success("Already streaming")
+                    try {
+                        if (!rtspServerCamera1.isStreaming) {
+                            if (rtspServerCamera1.prepareAudio() && rtspServerCamera1.prepareVideo()) {
+                                rtspServerCamera1.startStream()
+                                result.success("Streaming started")
+                            } else result.error("STREAM_ERROR", "Cannot prepare stream", null)
+                        } else result.success("Already streaming")
+                    } catch (e: Exception) {
+                        result.error("STREAM_EXCEPTION", e.message, null)
+                    }
                 }
                 "stopStream" -> {
                     if (rtspServerCamera1.isStreaming) {
@@ -79,14 +94,14 @@ class CameraDemoActivity : FlutterActivity(), ConnectChecker, ClientListener {
                 }
                 "startRecord" -> {
                     val path = call.argument<String>("path") ?: "/sdcard/record.mp4"
-                    if (!rtspServerCamera1.isRecording) {
-                        try {
+                    try {
+                        if (!rtspServerCamera1.isRecording) {
                             rtspServerCamera1.startRecord(path)
                             result.success("Recording started: $path")
-                        } catch (e: Exception) {
-                            result.error("RECORD_ERROR", e.message, null)
-                        }
-                    } else result.success("Already recording")
+                        } else result.success("Already recording")
+                    } catch (e: Exception) {
+                        result.error("RECORD_ERROR", e.message, null)
+                    }
                 }
                 "stopRecord" -> {
                     if (rtspServerCamera1.isRecording) {
@@ -107,14 +122,50 @@ class CameraDemoActivity : FlutterActivity(), ConnectChecker, ClientListener {
         }
     }
 
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
+    // İzin kontrol/istek
+    private fun checkPermissions() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val missing = PERMISSIONS.filter {
+                ActivityCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+            }
+            if (missing.isNotEmpty()) {
+                ActivityCompat.requestPermissions(this, missing.toTypedArray(), REQUEST_PERMISSIONS_CODE)
+            } else {
+                initRtspCamera()
+            }
+        } else {
+            initRtspCamera()
+        }
+    }
+
+    private fun initRtspCamera() {
+        if (!packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
+            Toast.makeText(this, "No camera available on this device", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        rtspServerCamera1 = RtspServerCamera1(textureView, this, 1935)
+        rtspServerCamera1.streamClient.setClientListener(this)
+
+        Thread {
+            try {
+                if (!rtspServerCamera1.isOnPreview) {
+                    rtspServerCamera1.startPreview()
+                    runOnUiThread { Toast.makeText(this, "Preview started", Toast.LENGTH_SHORT).show() }
+                }
+            } catch (e: CameraOpenException) {
+                e.printStackTrace()
+                runOnUiThread { Toast.makeText(this, "Camera open error: ${e.message}", Toast.LENGTH_LONG).show() }
+            }
+        }.start()
+    }
+
+
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQUEST_PERMISSIONS_CODE) {
-            if (grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
+            if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
                 initRtspCamera()
             } else {
                 Toast.makeText(this, "All permissions are required", Toast.LENGTH_LONG).show()
@@ -122,9 +173,12 @@ class CameraDemoActivity : FlutterActivity(), ConnectChecker, ClientListener {
         }
     }
 
-    // ConnectChecker
+    // ConnectChecker callbacks
     override fun onConnectionSuccess() { showToast("RTSP Connected") }
-    override fun onConnectionFailed(reason: String) { showToast("Connection failed: $reason") }
+    override fun onConnectionFailed(reason: String) {
+        showToast("Connection failed: $reason")
+        if (::rtspServerCamera1.isInitialized && rtspServerCamera1.isStreaming) rtspServerCamera1.stopStream()
+    }
     override fun onConnectionStarted(url: String) {}
     override fun onDisconnect() { showToast("Disconnected") }
     override fun onAuthError() {}
@@ -137,5 +191,16 @@ class CameraDemoActivity : FlutterActivity(), ConnectChecker, ClientListener {
 
     private fun showToast(message: String) {
         runOnUiThread { Toast.makeText(this, message, Toast.LENGTH_SHORT).show() }
+    }
+
+    override fun onDestroy() {
+        try {
+            if (::rtspServerCamera1.isInitialized) {
+                if (rtspServerCamera1.isRecording) rtspServerCamera1.stopRecord()
+                if (rtspServerCamera1.isStreaming) rtspServerCamera1.stopStream()
+                if (rtspServerCamera1.isOnPreview) rtspServerCamera1.stopPreview()
+            }
+        } catch (e: Exception) { /* ignore */ }
+        super.onDestroy()
     }
 }
