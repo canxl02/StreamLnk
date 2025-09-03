@@ -132,17 +132,30 @@ class _StreamSettingsPageState extends State<StreamSettingsPage> {
                     bitrate: selectedBitrate,
                   );
 
-                  // Snackbar mesajı
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        "New settings will apply after restarting the stream",
-                        style: TextStyle(color: Colors.white),
+                    SnackBar(
+                      behavior: SnackBarBehavior.floating,
+                      backgroundColor: Colors.transparent, // transparan arka plan
+                      elevation: 0,
+                      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
                       ),
-                      backgroundColor: Colors.black87,
-                      duration: Duration(seconds: 3),
+                      duration: const Duration(seconds: 3),
+                      content: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.black12.withOpacity(0.85), // transparan gri
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: const Text(
+                          "New settings will apply after restarting the stream",
+                          style: TextStyle(color: Colors.white),
+                        ),
+                      ),
                     ),
                   );
+
 
                   Navigator.pop(context);
                 },
