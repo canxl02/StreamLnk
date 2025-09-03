@@ -66,13 +66,33 @@ class _RtspControlPageState extends State<RtspControlPage> {
         child: Column(
           children: [
             // RTSP Önizleme
-            Expanded(
+           /* Expanded(
               flex: 4,
               child: AndroidView(
                 viewType: 'rtsp_texture_view',
                 layoutDirection: TextDirection.ltr,
               ),
-            ),
+            ), */
+             // RTSP Önizleme güvenli şekilde oval kenarlı
+
+
+
+SizedBox(
+  height: 400, // Sabit yükseklik
+  child: ClipRRect(
+    borderRadius: BorderRadius.circular(20),
+    child: Container(
+      color: Colors.black, // AndroidView öncesi placeholder
+      child: AndroidView(
+        viewType: 'rtsp_texture_view',
+        layoutDirection: TextDirection.ltr,
+      ),
+    ),
+  ),
+),
+
+
+
             const SizedBox(height: 10),
             Text(
               "Status: $_status",
