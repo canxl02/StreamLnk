@@ -1,43 +1,44 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-
 import '../Widgets/CustomButton.dart';
 import 'StreamSettingsPage.dart';
-
+import '../Services/RtspService.dart';
 
 class RtspControlPage extends StatefulWidget {
+  const RtspControlPage({super.key});
+
   @override
   State<RtspControlPage> createState() => _RtspControlPageState();
 }
 
 class _RtspControlPageState extends State<RtspControlPage> {
-  static const platform = MethodChannel('com.example.rtsp/method');
+  final RtspService _rtspService = RtspService(); // SOLID: Servis ayrımı
   String _status = 'Idle';
 
-  // Video Settings
-  String _resolution = "720p";
-  final resolutions = ["480p", "720p", "1080p"];
-  double _fps = 30;
-  double _bitrate = 2000; // kbps
-
+  // RTSP methodlarını çağırmak için yardımcı fonksiyon
   Future<void> _invoke(String method, [Map<String, dynamic>? args]) async {
-    try {
-      final result = await platform.invokeMethod(method, args);
-      setState(() => _status = result);
-    } on PlatformException catch (e) {
-      setState(() => _status = "Error: ${e.message}");
-    }
+    final result = await _rtspService.invokeMethod(method, args);
+    setState(() => _status = result);
+  }
+
+  // Video ayarlarını uygulama
+  void _applyVideoSettings({
+    required int width,
+    required int height,
+    required int fps,
+    required int bitrate,
+  }) {
+    _rtspService.setVideoSettings(
+      width: width,
+      height: height,
+      fps: fps,
+      bitrate: bitrate,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final buttonStyle = ElevatedButton.styleFrom(
-      backgroundColor: Colors.grey[600],
-      foregroundColor: Colors.white,
-    );
-
     return Scaffold(
-        backgroundColor: Colors.grey.shade400,
+      backgroundColor: Colors.grey.shade400,
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(60),
         child: Container(
@@ -64,7 +65,7 @@ class _RtspControlPageState extends State<RtspControlPage> {
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
-            // RTSP Preview
+            // RTSP Önizleme
             Expanded(
               flex: 4,
               child: AndroidView(
@@ -77,8 +78,9 @@ class _RtspControlPageState extends State<RtspControlPage> {
               "Status: $_status",
               style: const TextStyle(fontSize: 16, color: Colors.white),
             ),
-        
             const SizedBox(height: 10),
+
+            // Kontrol Butonları
             Expanded(
               flex: 2,
               child: ListView(
@@ -106,18 +108,7 @@ class _RtspControlPageState extends State<RtspControlPage> {
                         context,
                         MaterialPageRoute(
                           builder: (_) => StreamSettingsPage(
-                            onApply: (width, height, fps, bitrate) async {
-                              try {
-                                await platform.invokeMethod("setVideoSettings", {
-                                  "width": width,
-                                  "height": height,
-                                  "fps": fps,
-                                  "bitrate": bitrate,
-                                });
-                              } on PlatformException catch (e) {
-                                print("Error applying settings: ${e.message}");
-                              }
-                            },
+                            onApply: _applyVideoSettings,
                           ),
                         ),
                       );
@@ -126,7 +117,6 @@ class _RtspControlPageState extends State<RtspControlPage> {
                 ],
               ),
             ),
-
           ],
         ),
       ),

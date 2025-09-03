@@ -2,7 +2,12 @@ import 'package:flutter/material.dart';
 import '../Widgets/CustomButton.dart';
 
 class StreamSettingsPage extends StatefulWidget {
-  final Function(int width, int height, int fps, int bitrate) onApply;
+  final Function({
+    required int width,
+    required int height,
+    required int fps,
+    required int bitrate,
+  }) onApply;
 
   const StreamSettingsPage({super.key, required this.onApply});
 
@@ -19,7 +24,7 @@ class _StreamSettingsPageState extends State<StreamSettingsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        backgroundColor: Colors.grey.shade400,
+      backgroundColor: Colors.grey.shade400,
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(60),
         child: Container(
@@ -47,27 +52,22 @@ class _StreamSettingsPageState extends State<StreamSettingsPage> {
           padding: const EdgeInsets.all(20.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Resolution
+              // Çözünürlük Seçimi
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text("Resolution: ",
-                      style: TextStyle(fontSize: 16, color: Colors.black87)),
+                  const Text("Resolution: ", style: TextStyle(fontSize: 16, color: Colors.black87)),
                   DropdownButton<String>(
                     value: "${selectedWidth}x$selectedHeight",
                     items: const [
-                      DropdownMenuItem(
-                          value: "1920x1080", child: Text("1080p")),
-                      DropdownMenuItem(
-                          value: "1280x720", child: Text("720p")),
-                      DropdownMenuItem(
-                          value: "640x480", child: Text("480p")),
+                      DropdownMenuItem(value: "1920x1080", child: Text("1080p")),
+                      DropdownMenuItem(value: "1280x720", child: Text("720p")),
+                      DropdownMenuItem(value: "640x480", child: Text("480p")),
                     ],
                     onChanged: (value) {
                       if (value != null) {
-                        var parts = value.split("x");
+                        final parts = value.split("x");
                         setState(() {
                           selectedWidth = int.parse(parts[0]);
                           selectedHeight = int.parse(parts[1]);
@@ -79,12 +79,11 @@ class _StreamSettingsPageState extends State<StreamSettingsPage> {
               ),
               const SizedBox(height: 20),
 
-              // FPS
+              // FPS Seçimi
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text("FPS: ",
-                      style: TextStyle(fontSize: 16, color: Colors.black87)),
+                  const Text("FPS: ", style: TextStyle(fontSize: 16, color: Colors.black87)),
                   DropdownButton<int>(
                     value: selectedFPS,
                     items: const [
@@ -92,35 +91,25 @@ class _StreamSettingsPageState extends State<StreamSettingsPage> {
                       DropdownMenuItem(value: 30, child: Text("30")),
                       DropdownMenuItem(value: 60, child: Text("60")),
                     ],
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => selectedFPS = value);
-                      }
-                    },
+                    onChanged: (value) => value != null ? setState(() => selectedFPS = value) : null,
                   ),
                 ],
               ),
               const SizedBox(height: 20),
 
-              // Bitrate
+              // Bitrate Seçimi
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text("Bitrate: ",
-                      style: TextStyle(fontSize: 16, color: Colors.black87)),
+                  const Text("Bitrate: ", style: TextStyle(fontSize: 16, color: Colors.black87)),
                   DropdownButton<int>(
                     value: selectedBitrate,
                     items: const [
                       DropdownMenuItem(value: 500000, child: Text("500 kbps")),
-                      DropdownMenuItem(
-                          value: 1200000, child: Text("1.2 Mbps")),
+                      DropdownMenuItem(value: 1200000, child: Text("1.2 Mbps")),
                       DropdownMenuItem(value: 2000000, child: Text("2 Mbps")),
                     ],
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => selectedBitrate = value);
-                      }
-                    },
+                    onChanged: (value) => value != null ? setState(() => selectedBitrate = value) : null,
                   ),
                 ],
               ),
@@ -130,10 +119,10 @@ class _StreamSettingsPageState extends State<StreamSettingsPage> {
                 text: "Apply Settings",
                 onPressed: () {
                   widget.onApply(
-                    selectedWidth,
-                    selectedHeight,
-                    selectedFPS,
-                    selectedBitrate,
+                    width: selectedWidth,
+                    height: selectedHeight,
+                    fps: selectedFPS,
+                    bitrate: selectedBitrate,
                   );
                   Navigator.pop(context);
                 },

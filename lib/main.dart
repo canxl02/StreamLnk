@@ -1,3 +1,4 @@
+// main.dart: Uygulamanın giriş noktası
 import 'package:flutter/material.dart';
 import 'Pages/RtspControlPage.dart';
 
@@ -11,8 +12,12 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      theme: ThemeData(scaffoldBackgroundColor: Colors.transparent),
-      home: RtspControlPage(),
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        scaffoldBackgroundColor: Colors.transparent,
+        primarySwatch: Colors.grey,
+      ),
+      home: const RtspControlPage(), // RTSP kontrol sayfası
     );
   }
 }
