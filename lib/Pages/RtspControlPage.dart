@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../Widgets/CustomButton.dart';
 import 'StreamSettingsPage.dart';
 
 
@@ -36,6 +37,7 @@ class _RtspControlPageState extends State<RtspControlPage> {
     );
 
     return Scaffold(
+        backgroundColor: Colors.grey.shade400,
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(60),
         child: Container(
@@ -48,7 +50,7 @@ class _RtspControlPageState extends State<RtspControlPage> {
           ),
           child: const Center(
             child: Text(
-              "RTSP Control & Settings",
+              "RTSP Control",
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 25,
@@ -75,117 +77,56 @@ class _RtspControlPageState extends State<RtspControlPage> {
               "Status: $_status",
               style: const TextStyle(fontSize: 16, color: Colors.white),
             ),
-            const SizedBox(height: 10),
-
-            // Video Settings
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Resolution
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text("Resolution", style: TextStyle(color: Colors.white)),
-                    DropdownButton<String>(
-                      value: _resolution,
-                      items: resolutions
-                          .map((res) => DropdownMenuItem(value: res, child: Text(res)))
-                          .toList(),
-                      onChanged: (value) {
-                        setState(() => _resolution = value!);
-                        _invoke("setResolution", {"resolution": _resolution});
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 5),
-                // FPS
-                Text("FPS: ${_fps.toInt()}", style: const TextStyle(color: Colors.white)),
-                Slider(
-                  value: _fps,
-                  min: 15,
-                  max: 60,
-                  divisions: 9,
-                  onChanged: (value) {
-                    setState(() => _fps = value);
-                    _invoke("setFPS", {"fps": _fps.toInt()});
-                  },
-                ),
-                const SizedBox(height: 5),
-                // Bitrate
-                Text("Bitrate: ${_bitrate.toInt()} kbps", style: const TextStyle(color: Colors.white)),
-                Slider(
-                  value: _bitrate,
-                  min: 500,
-                  max: 5000,
-                  divisions: 9,
-                  onChanged: (value) {
-                    setState(() => _bitrate = value);
-                    _invoke("setBitrate", {"bitrate": _bitrate.toInt()});
-                  },
-                ),
-              ],
-            ),
-
+        
             const SizedBox(height: 10),
             Expanded(
               flex: 2,
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    ElevatedButton(
-                      style: buttonStyle,
-                      onPressed: () => _invoke("startPreview"),
-                      child: const Text("Start Preview"),
-                    ),
-                    const SizedBox(height: 10),
-                    ElevatedButton(
-                      style: buttonStyle,
-                      onPressed: () => _invoke("startStream"),
-                      child: const Text("Start Stream"),
-                    ),
-                    const SizedBox(height: 10),
-                    ElevatedButton(
-                      style: buttonStyle,
-                      onPressed: () => _invoke("stopStream"),
-                      child: const Text("Stop Stream"),
-                    ),
-                    const SizedBox(height: 10),
-                    ElevatedButton(
-                      style: buttonStyle,
-                      onPressed: () => _invoke("switchCamera"),
-                      child: const Text("Switch Camera"),
-
-                    ),
-                    ElevatedButton(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => StreamSettingsPage(
-                              onApply: (width, height, fps, bitrate) async {
-                                try {
-                                  await platform.invokeMethod("setVideoSettings", {
-                                    "width": width,
-                                    "height": height,
-                                    "fps": fps,
-                                    "bitrate": bitrate,
-                                  });
-                                } on PlatformException catch (e) {
-                                  print("Error applying settings: ${e.message}");
-                                }
-                              },
-                            ),
+              child: ListView(
+                children: [
+                  CustomButton(
+                    text: "Start Preview",
+                    onPressed: () => _invoke("startPreview"),
+                  ),
+                  CustomButton(
+                    text: "Start Stream",
+                    onPressed: () => _invoke("startStream"),
+                  ),
+                  CustomButton(
+                    text: "Stop Stream",
+                    onPressed: () => _invoke("stopStream"),
+                  ),
+                  CustomButton(
+                    text: "Switch Camera",
+                    onPressed: () => _invoke("switchCamera"),
+                  ),
+                  CustomButton(
+                    text: "Stream Settings",
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => StreamSettingsPage(
+                            onApply: (width, height, fps, bitrate) async {
+                              try {
+                                await platform.invokeMethod("setVideoSettings", {
+                                  "width": width,
+                                  "height": height,
+                                  "fps": fps,
+                                  "bitrate": bitrate,
+                                });
+                              } on PlatformException catch (e) {
+                                print("Error applying settings: ${e.message}");
+                              }
+                            },
                           ),
-                        );
-                      },
-                      child: const Text("Stream Settings"),
-                    )
-
-                  ],
-                ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
               ),
             ),
+
           ],
         ),
       ),
