@@ -1,13 +1,14 @@
-package com.example.untitled1
+package com.example.untitled1.views
 
 import android.content.Context
-import android.view.View
 import android.view.TextureView
+import android.view.View
+import io.flutter.plugin.common.StandardMessageCodec
 import io.flutter.plugin.platform.PlatformView
 import io.flutter.plugin.platform.PlatformViewFactory
-import io.flutter.plugin.common.StandardMessageCodec
 
-class RtspTextureViewFactory(private val textureView: TextureView) : PlatformViewFactory(StandardMessageCodec.INSTANCE) {
+class RtspTextureViewFactory(private val textureView: TextureView) : PlatformViewFactory(
+    StandardMessageCodec.INSTANCE) {
     override fun create(context: Context?, id: Int, args: Any?): PlatformView {
         return object : PlatformView {
             override fun getView(): View {

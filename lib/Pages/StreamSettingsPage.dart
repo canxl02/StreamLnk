@@ -3,10 +3,10 @@ import '../Widgets/CustomButton.dart';
 
 class StreamSettingsPage extends StatefulWidget {
   final Function({
-    required int width,
-    required int height,
-    required int fps,
-    required int bitrate,
+  required int width,
+  required int height,
+  required int fps,
+  required int bitrate,
   }) onApply;
 
   const StreamSettingsPage({super.key, required this.onApply});
@@ -53,17 +53,19 @@ class _StreamSettingsPageState extends State<StreamSettingsPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Çözünürlük Seçimi
+              // Çözünürlük
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text("Resolution: ", style: TextStyle(fontSize: 16, color: Colors.black87)),
+                  const Text("Resolution: ",
+                      style: TextStyle(fontSize: 16, color: Colors.black87)),
                   DropdownButton<String>(
                     value: "${selectedWidth}x$selectedHeight",
                     items: const [
                       DropdownMenuItem(value: "1920x1080", child: Text("1080p")),
                       DropdownMenuItem(value: "1280x720", child: Text("720p")),
                       DropdownMenuItem(value: "640x480", child: Text("480p")),
+                      DropdownMenuItem(value: "256x144", child: Text("144p")),
                     ],
                     onChanged: (value) {
                       if (value != null) {
@@ -79,11 +81,12 @@ class _StreamSettingsPageState extends State<StreamSettingsPage> {
               ),
               const SizedBox(height: 20),
 
-              // FPS Seçimi
+              // FPS
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text("FPS: ", style: TextStyle(fontSize: 16, color: Colors.black87)),
+                  const Text("FPS: ",
+                      style: TextStyle(fontSize: 16, color: Colors.black87)),
                   DropdownButton<int>(
                     value: selectedFPS,
                     items: const [
@@ -91,17 +94,19 @@ class _StreamSettingsPageState extends State<StreamSettingsPage> {
                       DropdownMenuItem(value: 30, child: Text("30")),
                       DropdownMenuItem(value: 60, child: Text("60")),
                     ],
-                    onChanged: (value) => value != null ? setState(() => selectedFPS = value) : null,
+                    onChanged: (value) =>
+                    value != null ? setState(() => selectedFPS = value) : null,
                   ),
                 ],
               ),
               const SizedBox(height: 20),
 
-              // Bitrate Seçimi
+              // Bitrate
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text("Bitrate: ", style: TextStyle(fontSize: 16, color: Colors.black87)),
+                  const Text("Bitrate: ",
+                      style: TextStyle(fontSize: 16, color: Colors.black87)),
                   DropdownButton<int>(
                     value: selectedBitrate,
                     items: const [
@@ -109,12 +114,14 @@ class _StreamSettingsPageState extends State<StreamSettingsPage> {
                       DropdownMenuItem(value: 1200000, child: Text("1.2 Mbps")),
                       DropdownMenuItem(value: 2000000, child: Text("2 Mbps")),
                     ],
-                    onChanged: (value) => value != null ? setState(() => selectedBitrate = value) : null,
+                    onChanged: (value) =>
+                    value != null ? setState(() => selectedBitrate = value) : null,
                   ),
                 ],
               ),
               const SizedBox(height: 30),
 
+              // Apply
               CustomButton(
                 text: "Apply Settings",
                 onPressed: () {
@@ -124,6 +131,19 @@ class _StreamSettingsPageState extends State<StreamSettingsPage> {
                     fps: selectedFPS,
                     bitrate: selectedBitrate,
                   );
+
+                  // Snackbar mesajı
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        "New settings will apply after restarting the stream",
+                        style: TextStyle(color: Colors.white),
+                      ),
+                      backgroundColor: Colors.black87,
+                      duration: Duration(seconds: 3),
+                    ),
+                  );
+
                   Navigator.pop(context);
                 },
               ),

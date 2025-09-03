@@ -98,7 +98,7 @@ class _RtspControlPageState extends State<RtspControlPage> {
           children: [
             // RTSP Önizleme oval kenarlı ve üstünde tarih/saat overlay
             SizedBox(
-              height: 400, // Sabit yükseklik
+              height: 500, // Sabit yükseklik
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(20), // Oval kenar
                 child: Stack(
@@ -146,10 +146,6 @@ class _RtspControlPageState extends State<RtspControlPage> {
               flex: 2,
               child: ListView(
                 children: [
-                  CustomButton(
-                    text: "Start Preview",
-                    onPressed: () => _invoke("startPreview"),
-                  ),
                   CustomButton(
                     text: "Start Stream",
                     onPressed: () => _invoke("startStream"),
