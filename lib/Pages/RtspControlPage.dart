@@ -1,3 +1,4 @@
+import 'dart:async'; // Timer için gerekli
 import 'package:flutter/material.dart';
 import '../Widgets/CustomButton.dart';
 import 'StreamSettingsPage.dart';
@@ -13,6 +14,36 @@ class RtspControlPage extends StatefulWidget {
 class _RtspControlPageState extends State<RtspControlPage> {
   final RtspService _rtspService = RtspService(); // SOLID: Servis ayrımı
   String _status = 'Idle';
+  late Timer _timer; // Saat güncelleme timer
+  String _currentTime = _getFormattedTime(); // Başlangıçta zamanı al
+
+  @override
+  void initState() {
+    super.initState();
+    // Her saniye saati güncelle
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      setState(() {
+        _currentTime = _getFormattedTime();
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel(); // Timer’ı iptal et
+    super.dispose();
+  }
+
+  // Tarih ve saati formatlı olarak döndüren yardımcı fonksiyon
+  static String _getFormattedTime() {
+    final now = DateTime.now();
+    return "${now.year.toString().padLeft(4, '0')}-"
+        "${now.month.toString().padLeft(2, '0')}-"
+        "${now.day.toString().padLeft(2, '0')} "
+        "${now.hour.toString().padLeft(2, '0')}:"
+        "${now.minute.toString().padLeft(2, '0')}:"
+        "${now.second.toString().padLeft(2, '0')}";
+  }
 
   // RTSP methodlarını çağırmak için yardımcı fonksiyon
   Future<void> _invoke(String method, [Map<String, dynamic>? args]) async {
@@ -65,41 +96,51 @@ class _RtspControlPageState extends State<RtspControlPage> {
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
-            // RTSP Önizleme
-           /* Expanded(
-              flex: 4,
-              child: AndroidView(
-                viewType: 'rtsp_texture_view',
-                layoutDirection: TextDirection.ltr,
+            // RTSP Önizleme oval kenarlı ve üstünde tarih/saat overlay
+            SizedBox(
+              height: 400, // Sabit yükseklik
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20), // Oval kenar
+                child: Stack(
+                  children: [
+                    // AndroidView: RTSP önizleme
+                    Container(
+                      color: Colors.black, // Placeholder
+                      child: AndroidView(
+                        viewType: 'rtsp_texture_view',
+                        layoutDirection: TextDirection.ltr,
+                      ),
+                    ),
+                    // Tarih ve saat overlay
+                    Positioned(
+                      top: 10,
+                      right: 10,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.black54,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          _currentTime,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ), */
-             // RTSP Önizleme güvenli şekilde oval kenarlı
-
-
-
-SizedBox(
-  height: 400, // Sabit yükseklik
-  child: ClipRRect(
-    borderRadius: BorderRadius.circular(20),
-    child: Container(
-      color: Colors.black, // AndroidView öncesi placeholder
-      child: AndroidView(
-        viewType: 'rtsp_texture_view',
-        layoutDirection: TextDirection.ltr,
-      ),
-    ),
-  ),
-),
-
-
-
+            ),
             const SizedBox(height: 10),
             Text(
               "Status: $_status",
               style: const TextStyle(fontSize: 16, color: Colors.white),
             ),
             const SizedBox(height: 10),
-
             // Kontrol Butonları
             Expanded(
               flex: 2,
