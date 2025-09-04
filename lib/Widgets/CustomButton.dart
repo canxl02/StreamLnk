@@ -16,10 +16,22 @@ class CustomButton extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 5),
       width: double.infinity,
       child: ElevatedButton(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.grey[600],
-          foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(vertical: 14),
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith<Color>((states) {
+            if (states.contains(WidgetState.pressed)) {
+              return Colors.grey[900]!; // basılı tutulduğunda daha koyu gri
+            }
+            return Colors.grey[600]!; // normal hali
+          }),
+          foregroundColor: WidgetStateProperty.all<Color>(Colors.white),
+          padding: WidgetStateProperty.all<EdgeInsets>(
+            const EdgeInsets.symmetric(vertical: 14),
+          ),
+          shape: WidgetStateProperty.all<RoundedRectangleBorder>(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8), // köşeler biraz oval
+            ),
+          ),
         ),
         onPressed: onPressed,
         child: Text(text, style: const TextStyle(fontSize: 16)),
