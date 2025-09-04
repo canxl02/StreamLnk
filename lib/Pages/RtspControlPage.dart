@@ -1,8 +1,9 @@
-import 'dart:async'; // Timer için gerekli
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../Widgets/CustomButton.dart';
 import 'StreamSettingsPage.dart';
 import '../Services/RtspService.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class RtspControlPage extends StatefulWidget {
   const RtspControlPage({super.key});
@@ -12,15 +13,16 @@ class RtspControlPage extends StatefulWidget {
 }
 
 class _RtspControlPageState extends State<RtspControlPage> {
-  final RtspService _rtspService = RtspService(); // SOLID: Servis ayrımı
+  final RtspService _rtspService = RtspService();
+  final FlutterSecureStorage secureStorage = const FlutterSecureStorage();
+
   String _status = 'Idle';
-  late Timer _timer; // Saat güncelleme timer
-  String _currentTime = _getFormattedTime(); // Başlangıçta zamanı al
+  late Timer _timer;
+  String _currentTime = _getFormattedTime();
 
   @override
   void initState() {
     super.initState();
-    // Her saniye saati güncelle
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       setState(() {
         _currentTime = _getFormattedTime();
@@ -30,11 +32,10 @@ class _RtspControlPageState extends State<RtspControlPage> {
 
   @override
   void dispose() {
-    _timer.cancel(); // Timer’ı iptal et
+    _timer.cancel();
     super.dispose();
   }
 
-  // Tarih ve saati formatlı olarak döndüren yardımcı fonksiyon
   static String _getFormattedTime() {
     final now = DateTime.now();
     return "${now.year.toString().padLeft(4, '0')}-"
@@ -45,13 +46,25 @@ class _RtspControlPageState extends State<RtspControlPage> {
         "${now.second.toString().padLeft(2, '0')}";
   }
 
-  // RTSP methodlarını çağırmak için yardımcı fonksiyon
   Future<void> _invoke(String method, [Map<String, dynamic>? args]) async {
     final result = await _rtspService.invokeMethod(method, args);
-    setState(() => _status = result);
+
+    if (method == "startStream") {
+      if (result != null && result.contains("rtsp://")) {
+        await secureStorage.write(key: "active_stream_url", value: result);
+        await secureStorage.write(key: "is_streaming", value: "true");
+        setState(() => _status = "Streaming started");
+      } else {
+        setState(() => _status = result);
+      }
+    } else if (method == "stopStream") {
+      await secureStorage.write(key: "is_streaming", value: "false");
+      setState(() => _status = "Streaming stopped");
+    } else {
+      setState(() => _status = result);
+    }
   }
 
-  // Video ayarlarını uygulama
   void _applyVideoSettings({
     required int width,
     required int height,
@@ -63,6 +76,41 @@ class _RtspControlPageState extends State<RtspControlPage> {
       height: height,
       fps: fps,
       bitrate: bitrate,
+    );
+  }
+
+  Future<void> _showStreamUrl() async {
+    String? url = await secureStorage.read(key: "active_stream_url");
+    String? isStreaming = await secureStorage.read(key: "is_streaming");
+
+    String message;
+    if (url == null || url.isEmpty || isStreaming != 'true') {
+      message = "No active stream";
+    } else {
+      message = "Stream URL: $url";
+    }
+
+    _showNotification(message);
+  }
+
+  void _showNotification(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        duration: const Duration(seconds: 3),
+        content: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.black12.withOpacity(0.85),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Text(message, style: const TextStyle(color: Colors.white)),
+        ),
+      ),
     );
   }
 
@@ -96,28 +144,25 @@ class _RtspControlPageState extends State<RtspControlPage> {
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
-            // RTSP Önizleme oval kenarlı ve üstünde tarih/saat overlay
             SizedBox(
-              height: 500, // Sabit yükseklik
+              height: 500,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(20), // Oval kenar
+                borderRadius: BorderRadius.circular(20),
                 child: Stack(
                   children: [
-                    // AndroidView: RTSP önizleme
                     Container(
-                      color: Colors.black, // Placeholder
+                      color: Colors.black,
                       child: AndroidView(
                         viewType: 'rtsp_texture_view',
                         layoutDirection: TextDirection.ltr,
                       ),
                     ),
-                    // Tarih ve saat overlay
                     Positioned(
                       top: 10,
                       right: 10,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
                           color: Colors.black54,
                           borderRadius: BorderRadius.circular(10),
@@ -138,10 +183,10 @@ class _RtspControlPageState extends State<RtspControlPage> {
             const SizedBox(height: 10),
             Text(
               "Status: $_status",
-              style: const TextStyle(fontSize: 16, color: Colors.black, fontWeight: FontWeight.bold ),
+              style: const TextStyle(
+                  fontSize: 16, color: Colors.black, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
-            // Kontrol Butonları
             Expanded(
               flex: 2,
               child: ListView(
@@ -157,6 +202,10 @@ class _RtspControlPageState extends State<RtspControlPage> {
                   CustomButton(
                     text: "Switch Camera",
                     onPressed: () => _invoke("switchCamera"),
+                  ),
+                  CustomButton(
+                    text: "Show URL",
+                    onPressed: _showStreamUrl,
                   ),
                   CustomButton(
                     text: "Stream Settings",

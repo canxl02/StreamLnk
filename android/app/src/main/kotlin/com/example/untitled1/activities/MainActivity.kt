@@ -44,7 +44,6 @@ class CameraDemoActivity : FlutterActivity(), ConnectChecker {
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
-                "startPreview" -> result.success(rtspService.startPreview())
                 "startStream" -> result.success(rtspService.startStream())
                 "stopStream" -> result.success(rtspService.stopStream())
                 "switchCamera" -> result.success(rtspService.switchCamera())
@@ -56,9 +55,16 @@ class CameraDemoActivity : FlutterActivity(), ConnectChecker {
                     rtspService.setVideoSettings(width, height, fps, bitrate)
                     result.success("Video settings applied")
                 }
+                "getStreamUrl" -> {
+                    val url = if (rtspService.isStreaming()) {
+                        rtspService.getStreamUrl() // bu fonksiyonu RtspCameraService içinde yazacağız
+                    } else ""
+                    result.success(url)
+                }
                 else -> result.notImplemented()
             }
         }
+
     }
 
     private fun checkPermissions() {

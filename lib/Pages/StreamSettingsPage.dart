@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:untitled1/Utils/NotificationHelper.dart';
 import '../Widgets/CustomButton.dart';
 
 class StreamSettingsPage extends StatefulWidget {
@@ -132,31 +133,13 @@ class _StreamSettingsPageState extends State<StreamSettingsPage> {
                     bitrate: selectedBitrate,
                   );
 
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      behavior: SnackBarBehavior.floating,
-                      backgroundColor: Colors.transparent, // transparan arka plan
-                      elevation: 0,
-                      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      duration: const Duration(seconds: 3),
-                      content: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.black12.withOpacity(0.85), // transparan gri
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: const Text(
-                          "New settings will apply after restarting the stream",
-                          style: TextStyle(color: Colors.white),
-                        ),
-                      ),
-                    ),
-                  );
+                  NotificationHelper.showSnackBar(
+  context,
+  "New settings will apply after restarting the stream"
+);
 
 
+//New settings will apply after restarting the stream
                   Navigator.pop(context);
                 },
               ),

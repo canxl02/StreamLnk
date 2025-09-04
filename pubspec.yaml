@@ -28,6 +28,8 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
+
+  flutter_secure_storage: ^9.2.4
 # permission_handler: ^11.0.1 eklenebilir hata için daha kısa çözüm yolu çözülmezse diye
   flutter:
     sdk: flutter

@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 
 class RtspService {
   static const MethodChannel _platform =
-  MethodChannel('com.example.rtsp/method');
+      MethodChannel('com.example.rtsp/method');
 
   Future<String> invokeMethod(String method,
       [Map<String, dynamic>? args]) async {
@@ -32,4 +32,15 @@ class RtspService {
       return "Error applying video settings: ${e.message}";
     }
   }
+
+  Future<String> getStreamUrl() async {
+    try {
+      final result = await _platform.invokeMethod("getStreamUrl");
+      return result ?? "";
+    } on PlatformException {
+      return "";
+    }
+  }
+
 }
+
