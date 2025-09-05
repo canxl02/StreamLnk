@@ -1,10 +1,18 @@
 // main.dart: Uygulamanın giriş noktası
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:untitled1/Providers/StreamState.dart';
 import 'Pages/RtspControlPage.dart';
 
 void main() {
-  runApp(const MyApp());
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => StreamState(),
+      child: MyApp(),
+    ),
+  );
 }
+
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});

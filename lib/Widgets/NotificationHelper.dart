@@ -15,8 +15,8 @@ class NotificationHelper {
         content: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: Colors.black12.withOpacity(0.85), // transparan gri
-            borderRadius: BorderRadius.circular(16),
+            color: const Color.fromARGB(31, 41, 40, 40).withOpacity(0.85), // transparan gri
+            borderRadius: BorderRadius.circular(10),
           ),
           child: Text(
             message,

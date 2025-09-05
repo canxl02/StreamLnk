@@ -29,7 +29,7 @@ class CustomButton extends StatelessWidget {
           ),
           shape: WidgetStateProperty.all<RoundedRectangleBorder>(
             RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8), // köşeler biraz oval
+              borderRadius: BorderRadius.circular(10), // köşeler biraz oval
             ),
           ),
         ),

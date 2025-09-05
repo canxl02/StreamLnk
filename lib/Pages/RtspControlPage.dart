@@ -1,134 +1,61 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:untitled1/Pages/StreamDebugPage.dart';
+import 'package:untitled1/Pages/StreamSettingsPage.dart';
+import 'package:untitled1/Providers/StreamState.dart';
+import 'package:untitled1/Widgets/NotificationHelper.dart';
 import '../Widgets/CustomButton.dart';
-import 'StreamDebugPage.dart';
-import 'StreamSettingsPage.dart';
 import '../Services/RtspService.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-class RtspControlPage extends StatefulWidget {
+class RtspControlPage extends StatelessWidget {
   const RtspControlPage({super.key});
 
   @override
-  State<RtspControlPage> createState() => _RtspControlPageState();
+  Widget build(BuildContext context) {
+    final rtspService = RtspService();
+    final streamState = context.watch<StreamState>();
+
+    Future<void> _invoke(String method) async {
+      final result = await rtspService.invokeMethod(method);
+      if (method == "startStream") {
+        if (result.contains("rtsp://")) {
+          streamState.setStreaming(true, result);
+          streamState.setStatus("Streaming started");
+        } else {
+          streamState.setStatus(result);
+        }
+      } else if (method == "stopStream") {
+        streamState.setStreaming(false);
+        streamState.setStatus("Streaming stopped");
+      } else {
+        streamState.setStatus(result);
+      }
+    }
+
+    Future<void> _showStreamUrl() async {
+  String message = (!streamState.isStreaming || streamState.activeUrl.isEmpty)
+      ? "No active stream"
+      : "Stream URL: ${streamState.activeUrl}";
+
+  // NotificationHelper kullan
+  NotificationHelper.showSnackBar(context, message);
 }
 
-class _RtspControlPageState extends State<RtspControlPage> {
-  final RtspService _rtspService = RtspService();
-  final FlutterSecureStorage secureStorage = const FlutterSecureStorage();
 
-  String _status = 'Idle';
-  late Timer _timer;
-  String _currentTime = _getFormattedTime();
-
-  @override
-  void initState() {
-    super.initState();
-
-    //Yayın durumunu uygulama açılır açılmaz resetle
-    _resetStreamState();
-
-    // Mevcut zaman güncelleme timer'ı
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      setState(() {
-        _currentTime = _getFormattedTime();
-      });
-    });
-  }
-
-// Reset fonksiyonu
-  Future<void> _resetStreamState() async {
-    await secureStorage.write(key: "is_streaming", value: "false");
-    //await secureStorage.delete(key: "active_stream_url");
-  }
-
-
-  @override
-  void dispose() {
-    _timer.cancel();
-    super.dispose();
-  }
-
-  static String _getFormattedTime() {
-    final now = DateTime.now();
-    return "${now.year.toString().padLeft(4, '0')}-"
-        "${now.month.toString().padLeft(2, '0')}-"
-        "${now.day.toString().padLeft(2, '0')} "
-        "${now.hour.toString().padLeft(2, '0')}:"
-        "${now.minute.toString().padLeft(2, '0')}:"
-        "${now.second.toString().padLeft(2, '0')}";
-  }
-
-  Future<void> _invoke(String method, [Map<String, dynamic>? args]) async {
-    final result = await _rtspService.invokeMethod(method, args);
-
-    if (method == "startStream") {
-      if (result != null && result.contains("rtsp://")) {
-        await secureStorage.write(key: "active_stream_url", value: result);
-        await secureStorage.write(key: "is_streaming", value: "true");
-        setState(() => _status = "Streaming started");
-      } else {
-        setState(() => _status = result);
-      }
-    } else if (method == "stopStream") {
-      await secureStorage.write(key: "is_streaming", value: "false");
-      setState(() => _status = "Streaming stopped");
-    } else {
-      setState(() => _status = result);
-    }
-  }
-
-  void _applyVideoSettings({
-    required int width,
-    required int height,
-    required int fps,
-    required int bitrate,
-  }) {
-    _rtspService.setVideoSettings(
-      width: width,
-      height: height,
-      fps: fps,
-      bitrate: bitrate,
-    );
-  }
-
-  Future<void> _showStreamUrl() async {
-    String? url = await secureStorage.read(key: "active_stream_url");
-    String? isStreaming = await secureStorage.read(key: "is_streaming");
-
-    String message;
-    if (url == null || url.isEmpty || isStreaming != 'true') {
-      message = "No active stream";
-    } else {
-      message = "Stream URL: $url";
+    void _applyVideoSettings({
+      required int width,
+      required int height,
+      required int fps,
+      required int bitrate,
+    }) {
+      rtspService.setVideoSettings(
+        width: width,
+        height: height,
+        fps: fps,
+        bitrate: bitrate,
+      );
     }
 
-    _showNotification(message);
-  }
-
-  void _showNotification(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        duration: const Duration(seconds: 3),
-        content: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.black12.withOpacity(0.85),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Text(message, style: const TextStyle(color: Colors.white)),
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey.shade400,
       appBar: PreferredSize(
@@ -145,47 +72,39 @@ class _RtspControlPageState extends State<RtspControlPage> {
             child: Text(
               "RTSP Control",
               style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 25,
-                color: Colors.white,
-              ),
+                  fontWeight: FontWeight.bold, fontSize: 25, color: Colors.white),
             ),
           ),
         ),
       ),
       body: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(16),
         child: Column(
           children: [
+            // 🔹 Video Preview
             SizedBox(
               height: 500,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(20),
                 child: Stack(
                   children: [
-                    Container(
-                      color: Colors.black,
-                      child: AndroidView(
-                        viewType: 'rtsp_texture_view',
-                        layoutDirection: TextDirection.ltr,
-                      ),
+                    // AndroidView ile TextureView ekliyoruz
+                    const AndroidView(
+                      viewType: 'rtsp_texture_view',
                     ),
                     Positioned(
                       top: 10,
                       right: 10,
                       child: Container(
-                        padding:
-                            const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
                           color: Colors.black54,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
-                          _currentTime,
+                          streamState.currentTime,
                           style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
+                              color: Colors.white, fontWeight: FontWeight.bold),
                         ),
                       ),
                     ),
@@ -195,57 +114,38 @@ class _RtspControlPageState extends State<RtspControlPage> {
             ),
             const SizedBox(height: 10),
             Text(
-              "Status: $_status",
+              "Status: ${streamState.status}",
               style: const TextStyle(
                   fontSize: 16, color: Colors.black, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
             Expanded(
-              flex: 2,
               child: ListView(
                 children: [
-                  CustomButton(
-                    text: "Start Stream",
-                    onPressed: () => _invoke("startStream"),
-                  ),
-                  CustomButton(
-                    text: "Stop Stream",
-                    onPressed: () => _invoke("stopStream"),
-                  ),
-                  CustomButton(
-                    text: "Switch Camera",
-                    onPressed: () => _invoke("switchCamera"),
-                  ),
-                  CustomButton(
-                    text: "Show URL",
-                    onPressed: _showStreamUrl,
-                  ),
+                  CustomButton(text: "Start Stream", onPressed: () => _invoke("startStream")),
+                  CustomButton(text: "Stop Stream", onPressed: () => _invoke("stopStream")),
+                  CustomButton(text: "Switch Camera", onPressed: () => _invoke("switchCamera")),
+                  CustomButton(text: "Show URL", onPressed: _showStreamUrl),
                   CustomButton(
                     text: "Stream Settings",
                     onPressed: () {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => StreamSettingsPage(
-                            onApply: _applyVideoSettings,
-                          ),
+                          builder: (_) => StreamSettingsPage(onApply: _applyVideoSettings),
                         ),
                       );
                     },
                   ),
-                  // RtspControlPage.dart içindeki ListView’e ekle
                   CustomButton(
                     text: "Debug Storage",
                     onPressed: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(
-                          builder: (_) => const StreamDebugPage(),
-                        ),
+                        MaterialPageRoute(builder: (_) => const StreamDebugPage()),
                       );
                     },
                   ),
-
                 ],
               ),
             ),

@@ -34,13 +34,13 @@ class RtspService {
   }
 
   Future<String> getStreamUrl() async {
-    try {
-      final result = await _platform.invokeMethod("getStreamUrl");
-      return result ?? "";
-    } on PlatformException {
-      return "";
-    }
+  try {
+    final result = await _platform.invokeMethod("getStreamUrl");
+    return result ?? "";
+  } on PlatformException {
+    return "";
   }
+}
 
 }
 

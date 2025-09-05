@@ -1,29 +1,26 @@
 import 'package:flutter/material.dart';
-import 'package:untitled1/Utils/NotificationHelper.dart';
-import '../Widgets/CustomButton.dart';
 
-class StreamSettingsPage extends StatefulWidget {
+import '../Widgets/CustomButton.dart';
+import '../Widgets/NotificationHelper.dart';
+
+class StreamSettingsPage extends StatelessWidget {
   final Function({
-  required int width,
-  required int height,
-  required int fps,
-  required int bitrate,
+    required int width,
+    required int height,
+    required int fps,
+    required int bitrate,
   }) onApply;
 
   const StreamSettingsPage({super.key, required this.onApply});
 
   @override
-  State<StreamSettingsPage> createState() => _StreamSettingsPageState();
-}
-
-class _StreamSettingsPageState extends State<StreamSettingsPage> {
-  int selectedWidth = 1280;
-  int selectedHeight = 720;
-  int selectedFPS = 30;
-  int selectedBitrate = 1200000; // 1.2 Mbps
-
-  @override
   Widget build(BuildContext context) {
+
+    int selectedWidth = 1280;
+    int selectedHeight = 720;
+    int selectedFPS = 30;
+    int selectedBitrate = 1200000;
+
     return Scaffold(
       backgroundColor: Colors.grey.shade400,
       appBar: PreferredSize(
@@ -54,7 +51,7 @@ class _StreamSettingsPageState extends State<StreamSettingsPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Çözünürlük
+              // Resolution
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -71,17 +68,14 @@ class _StreamSettingsPageState extends State<StreamSettingsPage> {
                     onChanged: (value) {
                       if (value != null) {
                         final parts = value.split("x");
-                        setState(() {
-                          selectedWidth = int.parse(parts[0]);
-                          selectedHeight = int.parse(parts[1]);
-                        });
+                        selectedWidth = int.parse(parts[0]);
+                        selectedHeight = int.parse(parts[1]);
                       }
                     },
                   )
                 ],
               ),
               const SizedBox(height: 20),
-
               // FPS
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -95,13 +89,11 @@ class _StreamSettingsPageState extends State<StreamSettingsPage> {
                       DropdownMenuItem(value: 30, child: Text("30")),
                       DropdownMenuItem(value: 60, child: Text("60")),
                     ],
-                    onChanged: (value) =>
-                    value != null ? setState(() => selectedFPS = value) : null,
+                    onChanged: (value) => value != null ? selectedFPS = value : null,
                   ),
                 ],
               ),
               const SizedBox(height: 20),
-
               // Bitrate
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -115,31 +107,22 @@ class _StreamSettingsPageState extends State<StreamSettingsPage> {
                       DropdownMenuItem(value: 1200000, child: Text("1.2 Mbps")),
                       DropdownMenuItem(value: 2000000, child: Text("2 Mbps")),
                     ],
-                    onChanged: (value) =>
-                    value != null ? setState(() => selectedBitrate = value) : null,
+                    onChanged: (value) => value != null ? selectedBitrate = value : null,
                   ),
                 ],
               ),
               const SizedBox(height: 30),
-
-              // Apply
               CustomButton(
                 text: "Apply Settings",
                 onPressed: () {
-                  widget.onApply(
+                  onApply(
                     width: selectedWidth,
                     height: selectedHeight,
                     fps: selectedFPS,
                     bitrate: selectedBitrate,
                   );
-
                   NotificationHelper.showSnackBar(
-  context,
-  "New settings will apply after restarting the stream"
-);
-
-
-//New settings will apply after restarting the stream
+                      context, "New settings will apply after restarting the stream");
                   Navigator.pop(context);
                 },
               ),
