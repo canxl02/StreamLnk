@@ -30,6 +30,7 @@ environment:
 dependencies:
 
   flutter_secure_storage: ^9.2.4
+  provider: ^6.1.5+1
 # permission_handler: ^11.0.1 eklenebilir hata için daha kısa çözüm yolu çözülmezse diye
   flutter:
     sdk: flutter

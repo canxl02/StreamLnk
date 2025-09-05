@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../Widgets/CustomButton.dart';
+import 'StreamDebugPage.dart';
 import 'StreamSettingsPage.dart';
 import '../Services/RtspService.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -23,12 +24,24 @@ class _RtspControlPageState extends State<RtspControlPage> {
   @override
   void initState() {
     super.initState();
+
+    //Yayın durumunu uygulama açılır açılmaz resetle
+    _resetStreamState();
+
+    // Mevcut zaman güncelleme timer'ı
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       setState(() {
         _currentTime = _getFormattedTime();
       });
     });
   }
+
+// Reset fonksiyonu
+  Future<void> _resetStreamState() async {
+    await secureStorage.write(key: "is_streaming", value: "false");
+    //await secureStorage.delete(key: "active_stream_url");
+  }
+
 
   @override
   void dispose() {
@@ -220,6 +233,19 @@ class _RtspControlPageState extends State<RtspControlPage> {
                       );
                     },
                   ),
+                  // RtspControlPage.dart içindeki ListView’e ekle
+                  CustomButton(
+                    text: "Debug Storage",
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const StreamDebugPage(),
+                        ),
+                      );
+                    },
+                  ),
+
                 ],
               ),
             ),
