@@ -1,3 +1,4 @@
+
 // main.dart: Uygulamanın giriş noktası
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';

@@ -6,55 +6,93 @@ import 'package:untitled1/Providers/StreamState.dart';
 import 'package:untitled1/Widgets/NotificationHelper.dart';
 import '../Widgets/CustomButton.dart';
 import '../Services/RtspService.dart';
+import '../Services/NatsService.dart';
 
-class RtspControlPage extends StatelessWidget {
+class RtspControlPage extends StatefulWidget {
   const RtspControlPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final rtspService = RtspService();
-    final streamState = context.watch<StreamState>();
+  State<RtspControlPage> createState() => _RtspControlPageState();
+}
 
-    Future<void> _invoke(String method) async {
-      final result = await rtspService.invokeMethod(method);
-      if (method == "startStream") {
-        if (result.contains("rtsp://")) {
-          streamState.setStreaming(true, result);
-          streamState.setStatus("Streaming started");
+class _RtspControlPageState extends State<RtspControlPage> {
+  final RtspService rtspService = RtspService();
+  final NatsService natsService = NatsService();
+
+  @override
+  void initState() {
+    super.initState();
+
+    // NATS server'a bağlan ve abone ol
+    natsService.connect('nats://10.1.192.180:4223').then((_) {
+      natsService.subscribeStreamUrl((streamUrl) {
+        final streamState = context.read<StreamState>();
+        if (streamUrl.startsWith("STOP:")) {
+          final stoppedUrl = streamUrl.replaceFirst("STOP:", "");
+          streamState.markStreamStopped(stoppedUrl);
+          NotificationHelper.showSnackBar(context, "Stream stopped: $stoppedUrl");
         } else {
-          streamState.setStatus(result);
+          streamState.addStreamUrl(streamUrl);
+          NotificationHelper.showSnackBar(context, "New stream available: $streamUrl");
         }
-      } else if (method == "stopStream") {
-        streamState.setStreaming(false);
-        streamState.setStatus("Streaming stopped");
+      });
+    });
+  }
+
+  Future<void> _invoke(String method) async {
+    final streamState = context.read<StreamState>();
+    final result = await rtspService.invokeMethod(method);
+    if (method == "startStream") {
+      if (result.contains("rtsp://")) {
+        streamState.setStreaming(true, result);
+        streamState.setStatus("Streaming started");
+        await natsService.publishStreamUrl(result); // Yayını bildir
       } else {
         streamState.setStatus(result);
       }
+    } else if (method == "stopStream") {
+      streamState.setStreaming(false);
+      streamState.setStatus("Streaming stopped");
+
+      if (streamState.activeUrl.isNotEmpty) {
+        await natsService.publishStreamStopped(streamState.activeUrl);
+        streamState.markStreamStopped(streamState.activeUrl);
+      }
     }
+  }
 
-    Future<void> _showStreamUrl() async {
-  String message = (!streamState.isStreaming || streamState.activeUrl.isEmpty)
-      ? "No active stream"
-      : "Stream URL: ${streamState.activeUrl}";
+  Future<void> _showStreamUrl() async {
+    final streamState = context.read<StreamState>();
+    String message = (!streamState.isStreaming || streamState.activeUrl.isEmpty)
+        ? "No active stream"
+        : "Stream URL: ${streamState.activeUrl}";
 
-  // NotificationHelper kullan
-  NotificationHelper.showSnackBar(context, message);
-}
+    NotificationHelper.showSnackBar(context, message);
+  }
 
+  void _applyVideoSettings({
+    required int width,
+    required int height,
+    required int fps,
+    required int bitrate,
+  }) {
+    rtspService.setVideoSettings(
+      width: width,
+      height: height,
+      fps: fps,
+      bitrate: bitrate,
+    );
+  }
 
-    void _applyVideoSettings({
-      required int width,
-      required int height,
-      required int fps,
-      required int bitrate,
-    }) {
-      rtspService.setVideoSettings(
-        width: width,
-        height: height,
-        fps: fps,
-        bitrate: bitrate,
-      );
-    }
+  @override
+  void dispose() {
+    natsService.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final streamState = context.watch<StreamState>();
 
     return Scaffold(
       backgroundColor: Colors.grey.shade400,
@@ -81,17 +119,13 @@ class RtspControlPage extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            // 🔹 Video Preview
             SizedBox(
-              height: 500,
+              height: 300,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(20),
                 child: Stack(
                   children: [
-                    // AndroidView ile TextureView ekliyoruz
-                    const AndroidView(
-                      viewType: 'rtsp_texture_view',
-                    ),
+                    const AndroidView(viewType: 'rtsp_texture_view'),
                     Positioned(
                       top: 10,
                       right: 10,
@@ -146,6 +180,18 @@ class RtspControlPage extends StatelessWidget {
                       );
                     },
                   ),
+                  const SizedBox(height: 20),
+                  Text(
+                    "Available Streams:",
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  ...streamState.availableStreams.map((stream) => ListTile(
+                    title: Text(stream.url),
+                    trailing: stream.isStreaming
+                        ? const Icon(Icons.check, color: Colors.green)
+                        : const Icon(Icons.stop, color: Colors.red),
+                    onTap: () => streamState.selectStream(stream.url),
+                  )),
                 ],
               ),
             ),
