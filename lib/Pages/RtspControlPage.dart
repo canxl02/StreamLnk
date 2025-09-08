@@ -28,7 +28,7 @@ class _RtspControlPageState extends State<RtspControlPage> {
       natsService.subscribeStreamUrl((streamUrl) {
         final streamState = context.read<StreamState>();
         if (streamUrl.startsWith("STOP:")) {
-          final stoppedUrl = streamUrl.replaceFirst("STOP:", "");
+          final stoppedUrl = streamUrl.substring(5); // STOP: kısmını çıkar
           streamState.markStreamStopped(stoppedUrl);
           NotificationHelper.showSnackBar(context, "Stream stopped: $stoppedUrl");
         } else {
@@ -42,23 +42,38 @@ class _RtspControlPageState extends State<RtspControlPage> {
   Future<void> _invoke(String method) async {
     final streamState = context.read<StreamState>();
     final result = await rtspService.invokeMethod(method);
+
     if (method == "startStream") {
       if (result.contains("rtsp://")) {
         streamState.setStreaming(true, result);
+
+        // Eğer listede yoksa ekle
+        if (!streamState.availableStreams.any((s) => s.url == result)) {
+          streamState.addStreamUrl(result);
+        } else {
+          // varsa aktif yap
+          for (var s in streamState.availableStreams) {
+            if (s.url == result) s.isStreaming = true;
+          }
+          streamState.notifyListeners();
+        }
+
         streamState.setStatus("Streaming started");
-        await natsService.publishStreamUrl(result); // Yayını bildir
+        await natsService.publishStreamUrl(result);
       } else {
         streamState.setStatus(result);
       }
     } else if (method == "stopStream") {
-      streamState.setStreaming(false);
-      streamState.setStatus("Streaming stopped");
+    final urlToStop = streamState.activeUrl; // önce kaydet
+    streamState.setStreaming(false);
+    streamState.setStatus("Streaming stopped");
 
-      if (streamState.activeUrl.isNotEmpty) {
-        await natsService.publishStreamStopped(streamState.activeUrl);
-        streamState.markStreamStopped(streamState.activeUrl);
-      }
+    if (urlToStop.isNotEmpty) {
+        await natsService.publishStreamStopped(urlToStop);
+        streamState.markStreamStopped(urlToStop);
     }
+}
+
   }
 
   Future<void> _showStreamUrl() async {
@@ -66,7 +81,6 @@ class _RtspControlPageState extends State<RtspControlPage> {
     String message = (!streamState.isStreaming || streamState.activeUrl.isEmpty)
         ? "No active stream"
         : "Stream URL: ${streamState.activeUrl}";
-
     NotificationHelper.showSnackBar(context, message);
   }
 
@@ -181,16 +195,17 @@ class _RtspControlPageState extends State<RtspControlPage> {
                     },
                   ),
                   const SizedBox(height: 20),
-                  Text(
+                  const Text(
                     "Available Streams:",
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                    style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                   ...streamState.availableStreams.map((stream) => ListTile(
+                    key: ValueKey(stream.url),
                     title: Text(stream.url),
-                    trailing: stream.isStreaming
-                        ? const Icon(Icons.check, color: Colors.green)
-                        : const Icon(Icons.stop, color: Colors.red),
-                    onTap: () => streamState.selectStream(stream.url),
+                    trailing: Icon(
+                      stream.isStreaming ? Icons.check : Icons.stop,
+                      color: stream.isStreaming ? Colors.green : Colors.red,
+                    ),
                   )),
                 ],
               ),

@@ -45,6 +45,14 @@ class StreamState with ChangeNotifier {
     notifyListeners();
   }
 
+  // Widgetlerde sadece aktif olanları göster
+List<StreamInfo> get activeStreams =>
+    availableStreams.where((s) => s.isStreaming).toList();
+
+    
+
+
+/*
   // Kullanıcı bir stream seçtiğinde aktif yap
   void selectStream(String url) {
     _activeUrl = url;
@@ -52,7 +60,7 @@ class StreamState with ChangeNotifier {
     setStatus("Streaming selected: $url");
     notifyListeners();
   }
-
+*/
   Future<void> _init() async {
     await storage.write(key: "is_streaming", value: "false");
     _isStreaming = false;
