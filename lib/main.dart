@@ -1,19 +1,18 @@
-
-// main.dart: Uygulamanın giriş noktası
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:untitled1/Providers/StreamState.dart';
+import 'Providers/StreamState.dart';
+import 'Pages/LoginPage.dart';
 import 'Pages/RtspControlPage.dart';
+import 'Pages/SplashPage.dart'; // <- SplashPage ekledik
 
 void main() {
   runApp(
     ChangeNotifierProvider(
       create: (_) => StreamState(),
-      child: MyApp(),
+      child: const MyApp(),
     ),
   );
 }
-
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
@@ -26,7 +25,12 @@ class MyApp extends StatelessWidget {
         scaffoldBackgroundColor: Colors.transparent,
         primarySwatch: Colors.grey,
       ),
-      home: const RtspControlPage(), // RTSP kontrol sayfası
+      initialRoute: '/', // başlangıç SplashPage
+      routes: {
+        '/': (context) => const SplashPage(),
+        '/login': (context) => LoginPage(),
+        '/rtspControl': (context) => RtspControlPage(),
+      },
     );
   }
 }

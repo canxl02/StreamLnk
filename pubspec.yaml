@@ -28,17 +28,19 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
-  dart_nats: ^0.6.5
+  dart_nats: 0.6.5
+  dio: 5.9.0
 
-  flutter_secure_storage: ^9.2.4
-  provider: ^6.1.5+1
+  flutter_secure_storage: 9.2.4
+  provider: 6.1.5+1
+  flutter_vlc_player: 7.4.3
 # permission_handler: ^11.0.1 eklenebilir hata için daha kısa çözüm yolu çözülmezse diye
   flutter:
     sdk: flutter
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
+  cupertino_icons: 1.0.8
 
 dev_dependencies:
   flutter_test:
@@ -61,6 +63,12 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  assets:
+    - C:\Users\aselsan\StudioProjects\untitled1\Assets\StreamLnk (1).png
+    - C:\Users\aselsan\StudioProjects\untitled1\Assets\StreamLnk (3).png
+    - C:\Users\aselsan\StudioProjects\untitled1\Assets\StreamLnk (4).png
+    - C:\Users\aselsan\StudioProjects\untitled1\Assets\StreamLnk (5)_transparent.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:
