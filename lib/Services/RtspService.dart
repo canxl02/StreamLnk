@@ -1,5 +1,4 @@
 import 'package:flutter/services.dart';
-import 'package:dio/dio.dart';
 
 class RtspService {
   static const MethodChannel _platform =
