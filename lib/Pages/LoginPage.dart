@@ -25,25 +25,28 @@ class LoginPage extends StatelessWidget {
       );
 
       if (response.statusCode == 200 && response.data["token"] != null) {
-        final token = response.data["token"];
-        final userId = response.data["userId"].toString();
+  final token = response.data["token"];
+  final userId = response.data["userId"].toString();
+  final uname = usernameController.text; // burayı ekledik
 
-        await storage.write(key: "token", value: token);
-        await storage.write(key: "userId", value: userId);
+  await storage.write(key: "token", value: token);
+  await storage.write(key: "userId", value: userId);
+  await storage.write(key: "username", value: uname); // kaydediyoruz
 
-        final streamState = context.read<StreamState>();
-        streamState.jwtToken = token;
-        streamState.userId = userId;
+  final streamState = context.read<StreamState>();
+  streamState.jwtToken = token;
+  streamState.userId = userId;
 
-        await streamState.fetchUserStreams();
-        await streamState.initNats();
-        await streamState.initRtsp();
+  await streamState.fetchUserStreams();
+  await streamState.initNats();
+  await streamState.initRtsp();
 
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const RtspControlPage()),
-        );
-      }
+  Navigator.pushReplacement(
+    context,
+    MaterialPageRoute(builder: (_) => const RtspControlPage()),
+  );
+}
+
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("Login Error: $e")),
@@ -68,6 +71,8 @@ class LoginPage extends StatelessWidget {
 
         await storage.write(key: "token", value: token);
         await storage.write(key: "userId", value: userId);
+        await storage.write(key: "username", value: usernameController.text);
+
 
         final streamState = context.read<StreamState>();
         streamState.jwtToken = token;
