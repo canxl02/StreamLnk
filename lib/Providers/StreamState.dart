@@ -16,6 +16,8 @@ class StreamState with ChangeNotifier {
   final FlutterSecureStorage storage = const FlutterSecureStorage();
   String? jwtToken;
   String? userId;
+  String? _username;
+  String? get username => _username;
 
   // NATS
   late  Client _natsClient;
@@ -110,6 +112,17 @@ Future<void> reset() async {
   void markStreamStopped(String url) {
     availableStreams.removeWhere((s) => s.url == url);
     if (_activeUrl == url) setStreaming(false);
+    notifyListeners();
+  }
+
+  Future<void> loadUsername() async {
+    _username = await storage.read(key: "username");
+    notifyListeners();
+  }
+
+  Future<void> setUsername(String newUsername) async {
+    _username = newUsername;
+    await storage.write(key: "username", value: newUsername);
     notifyListeners();
   }
 

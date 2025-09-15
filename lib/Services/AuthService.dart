@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:untitled1/Providers/StreamState.dart';
 
 class AuthService {
   final Dio _dio = Dio();
@@ -58,38 +59,42 @@ class AuthService {
   }
 
   /// Update profile
-  Future<Map<String, dynamic>> updateProfile(
-      {String? username, String? password}) async {
-    try {
-      final token = await getToken();
-      final response = await _dio.put(
-        "$baseUrl/updateProfile",
-        data: {
-          if (username != null) "username": username,
-          if (password != null) "password": password,
-        },
-        options: Options(headers: {
-          "Content-Type": "application/json",
-          "Authorization": "Bearer $token"
-        }),
-      );
+  Future<Map<String, dynamic>> updateProfile({String? username, String? password, required StreamState streamState}) async {
+  try {
+    final token = await getToken();
+    final response = await _dio.put(
+      "$baseUrl/updateProfile",
+      data: {
+        if (username != null) "username": username,
+        if (password != null) "password": password,
+      },
+      options: Options(headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer $token"
+      }),
+    );
 
-      if (response.data is Map<String, dynamic>) {
-        return {"success": true, "message": response.data['message']};
-      } else if (response.data is String) {
-        return {"success": true, "message": response.data};
-      } else {
-        return {"success": true, "message": "Profile updated successfully"};
-      }
-    } on DioException catch (e) {
-      final message = e.response?.data is Map<String, dynamic>
-          ? e.response?.data['message']
-          : e.response?.data is String
-              ? e.response?.data
-              : e.message;
-      return {"success": false, "message": message ?? "An unknown error occurred"};
+    if (response.data is Map<String, dynamic> && username != null) {
+      // Provider üzerinden username’i güncelle
+      await streamState.setUsername(username);
     }
+
+    final message = response.data is Map<String, dynamic>
+        ? response.data['message']
+        : response.data is String
+            ? response.data
+            : "Profile updated successfully";
+
+    return {"success": true, "message": message};
+  } on DioException catch (e) {
+    final message = e.response?.data is Map<String, dynamic>
+        ? e.response?.data['message']
+        : e.response?.data is String
+            ? e.response?.data
+            : e.message;
+    return {"success": false, "message": message ?? "An unknown error occurred"};
   }
+}
 
   /// Logout
   Future<void> logout() async {
@@ -116,12 +121,6 @@ class AuthService {
     }
   }
 
-  /// Token & UserId & Username getir
+  /// Token getir
   Future<String?> getToken() async => await _storage.read(key: "token");
-  Future<String?> getUserId() async => await _storage.read(key: "userId");
-  Future<String?> getUsername() async => await _storage.read(key: "username");
-
-  Future<void> setUsername(String username) async {
-    await _storage.write(key: "username", value: username);
-  }
 }

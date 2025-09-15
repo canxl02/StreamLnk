@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../Services/AuthService.dart';
 import '../Widgets/CustomButton.dart';
+import '../Providers/StreamState.dart';
 
 class ProfileEditPage extends StatefulWidget {
   const ProfileEditPage({super.key});
@@ -11,10 +13,8 @@ class ProfileEditPage extends StatefulWidget {
 
 class _ProfileEditPageState extends State<ProfileEditPage> {
   final AuthService authService = AuthService();
-
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-
   bool _isLoading = false;
 
   @override
@@ -24,47 +24,47 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
   }
 
   Future<void> _loadCurrentUsername() async {
-    final currentUsername = await authService.getUsername();
-    if (currentUsername != null) {
-      _usernameController.text = currentUsername;
-    }
+    final streamState = context.read<StreamState>();
+    await streamState.loadUsername(); // Provider’dan yükle
+    _usernameController.text = streamState.username ?? '';
   }
 
   Future<void> _updateProfile() async {
-  setState(() {
-    _isLoading = true;
-  });
+    setState(() => _isLoading = true);
 
-  try {
-    final result = await authService.updateProfile(
-      username: _usernameController.text.isNotEmpty ? _usernameController.text : null,
-      password: _passwordController.text.isNotEmpty ? _passwordController.text : null,
-    );
+    final streamState = context.read<StreamState>();
 
-    setState(() {
-      _isLoading = false;
-    });
-
-    if (result['success'] == true) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result['message'] ?? "Profile updated successfully")),
+    try {
+      final result = await authService.updateProfile(
+        username: _usernameController.text.isNotEmpty
+            ? _usernameController.text
+            : null,
+        password: _passwordController.text.isNotEmpty
+            ? _passwordController.text
+            : null,
+        streamState: streamState, // Provider referansı veriyoruz
       );
-      _passwordController.clear();
-    } else {
+
+      setState(() => _isLoading = false);
+
+      if (result['success'] == true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+              content: Text(result['message'] ?? "Profile updated successfully")),
+        );
+        _passwordController.clear();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(result['message'] ?? "Update failed")),
+        );
+      }
+    } catch (e) {
+      setState(() => _isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result['message'] ?? "Update failed")),
+        SnackBar(content: Text("Update failed: $e")),
       );
     }
-  } catch (e) {
-    setState(() {
-      _isLoading = false;
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text("Update failed: $e")),
-    );
   }
-}
-
 
   @override
   Widget build(BuildContext context) {
@@ -81,16 +81,14 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
         child: SafeArea(
           child: Column(
             children: [
-              // --- Geri Dön Butonu ---
               Align(
                 alignment: Alignment.centerLeft,
                 child: IconButton(
-                  icon: const Icon(Icons.arrow_back, color: Colors.black87, size: 28),
+                  icon: const Icon(Icons.arrow_back,
+                      color: Colors.black87, size: 28),
                   onPressed: () => Navigator.pop(context),
                 ),
               ),
-
-              // Spacer ile ortalama
               Expanded(
                 child: Center(
                   child: SingleChildScrollView(
@@ -146,8 +144,12 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                               : CustomButton(
                                   text: "Update Profile",
                                   onPressed: _updateProfile,
-                                  gradientColors: const [Color(0xFFD99ABF), Color(0xFF88C2E5)],
-                                  width: MediaQuery.of(context).size.width * 0.9,
+                                  gradientColors: const [
+                                    Color(0xFFD99ABF),
+                                    Color(0xFF88C2E5)
+                                  ],
+                                  width:
+                                      MediaQuery.of(context).size.width * 0.9,
                                 ),
                         ),
                       ],

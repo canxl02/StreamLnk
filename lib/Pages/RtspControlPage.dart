@@ -20,7 +20,6 @@ class RtspControlPage extends StatefulWidget {
 class _RtspControlPageState extends State<RtspControlPage> {
   final RtspService rtspService = RtspService();
   final AuthService authService = AuthService();
-  String username = "User";
 
   @override
   void initState() {
@@ -28,14 +27,7 @@ class _RtspControlPageState extends State<RtspControlPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final streamState = context.read<StreamState>();
       await streamState.initRtsp();
-
-      final storedName = await authService.getUsername();
-      print("Stored username: $storedName"); // debug için
-      if (storedName != null && mounted) {
-        setState(() {
-          username = storedName;
-        });
-      }
+      await streamState.loadUsername(); // Provider'daki username'i yükle
     });
   }
 
@@ -102,13 +94,14 @@ class _RtspControlPageState extends State<RtspControlPage> {
 
   @override
   Widget build(BuildContext context) {
-    final streamState = context.watch<StreamState>();
+    final streamState = context.watch<StreamState>(); // Provider'ı dinle
+
     final screenWidth = MediaQuery.of(context).size.width;
 
     return Scaffold(
       extendBodyBehindAppBar: true,
       backgroundColor: Colors.transparent,
-      endDrawer: Drawer( // sağdan açılan drawer
+      endDrawer: Drawer(
         backgroundColor: Colors.white.withOpacity(0.8),
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.horizontal(left: Radius.circular(20)),
@@ -126,7 +119,7 @@ class _RtspControlPageState extends State<RtspControlPage> {
               child: Align(
                 alignment: Alignment.bottomLeft,
                 child: Text(
-                  "Hello, $username",
+                  "Hello, ${streamState.username ?? 'User'}",
                   style: const TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
@@ -142,9 +135,8 @@ class _RtspControlPageState extends State<RtspControlPage> {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        ProfileEditPage()));
+                  MaterialPageRoute(builder: (_) => ProfileEditPage()),
+                );
               },
             ),
             ListTile(
@@ -154,9 +146,8 @@ class _RtspControlPageState extends State<RtspControlPage> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) =>
-                        StreamSettingsPage(onApply: _applyVideoSettings),
-                  ),
+                      builder: (_) =>
+                          StreamSettingsPage(onApply: _applyVideoSettings)),
                 );
               },
             ),
@@ -187,7 +178,7 @@ class _RtspControlPageState extends State<RtspControlPage> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      "Welcome, $username",
+                      "Welcome, ${streamState.username ?? 'User'}",
                       style: const TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.bold,
@@ -196,9 +187,10 @@ class _RtspControlPageState extends State<RtspControlPage> {
                     ),
                     Builder(
                       builder: (context) => IconButton(
-                        icon: const Icon(Icons.menu, color: Colors.black87, size: 28),
+                        icon:
+                            const Icon(Icons.menu, color: Colors.black87, size: 28),
                         onPressed: () {
-                          Scaffold.of(context).openEndDrawer(); // sağdan açılır
+                          Scaffold.of(context).openEndDrawer();
                         },
                       ),
                     ),
@@ -217,7 +209,8 @@ class _RtspControlPageState extends State<RtspControlPage> {
                           top: 10,
                           right: 10,
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
                               color: Colors.black54,
                               borderRadius: BorderRadius.circular(10),
@@ -297,12 +290,14 @@ class _RtspControlPageState extends State<RtspControlPage> {
                                 stream.url,
                                 style: const TextStyle(color: Colors.black87),
                               ),
-                              trailing: const Icon(Icons.play_arrow, color: Colors.black87),
+                              trailing:
+                                  const Icon(Icons.play_arrow, color: Colors.black87),
                               onTap: () {
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (_) => StreamPlayerPage(url: stream.url),
+                                    builder: (_) =>
+                                        StreamPlayerPage(url: stream.url),
                                   ),
                                 );
                               },
