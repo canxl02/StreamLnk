@@ -1,3 +1,9 @@
+// LoginPage, kullanıcı adı ve şifreyle giriş veya kayıt olma işlemini sağlar.
+// Giriş/kayıt başarılı olursa kullanıcı token ve id’si StreamState içine kaydedilir,
+// NATS bağlantısı başlatılır, backend’den kullanıcıya ait stream listesi alınır 
+// ve kullanıcı kontrol sayfasına yönlendirilir. 
+// UI tarafında özel butonlar ve gradient arka plan kullanılmıştır.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:untitled1/Pages/RtspControlPage.dart';

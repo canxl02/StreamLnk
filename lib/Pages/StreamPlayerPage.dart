@@ -1,3 +1,8 @@
+// StreamPlayerPage:
+// Verilen URL üzerinden video oynatır ve 6 saniyelik yüklenme süresi boyunca loading spinner gösterir.
+// Kullanıcı sağ üstteki çarpı butonuyla videoyu durdurup geri dönebilir.
+// VlcPlayerController, video kontrol ve lifecycle yönetimi sağlar.
+
 import 'package:flutter/material.dart';
 import 'package:flutter_vlc_player/flutter_vlc_player.dart';
 
@@ -31,7 +36,7 @@ void initState() {
     final playing = _vlcController.value.isPlaying;
     final elapsed = DateTime.now().difference(_loadingStart).inSeconds;
 
-    if (playing && _isLoading && elapsed >= 6) {
+    if (playing && _isLoading && elapsed >= 5) {
       setState(() => _isLoading = false);
     }
   });

@@ -1,3 +1,49 @@
+/*
+StreamState sınıfı, uygulamada RTSP yayınlarının durumunu yönetmek için kullanılan merkezi bir provider’dır.
+Bu sınıf ChangeNotifier ile çalıştığı için UI'daki widgetlar değişiklikleri otomatik olarak dinleyebilir ve güncellenir.
+
+- availableStreams: Mevcut tüm yayınları tutan liste. Her öğe StreamInfo tipinde.
+- jwtToken, userId, _username: Kullanıcı ile ilgili bilgiler ve kimlik doğrulama token'ı.
+- _status, _currentTime, _isStreaming, _activeUrl: Aktif yayın durumu ve zaman bilgisi.
+- _natsClient, _streamSub, _natsConnected: NATS (publish/subscribe) sistemini yönetmek için kullanılan nesneler.
+
+Kurucu ve init fonksiyonları:
+- StreamState(): Provider oluşturulduğunda _init() fonksiyonu çağrılır. 
+- _init(): Secure Storage’dan önceki durum yüklenir ve her saniye _currentTime güncellenir. Bu sayede zaman göstergesi UI’da canlı olarak güncellenir.
+
+RTSP yönetimi:
+- initRtsp(): Yayın durumunu sıfırlar, storage temizlenir ve provider notifyListeners() ile UI’ya bildirim gönderir.
+- reset(): initRtsp’a benzer şekilde durumu temizler, aktif URL sıfırlanır ve tüm stream listesi temizlenir.
+- setStreaming(): Aktif yayının durumunu değiştirir ve storage’a kaydeder.
+- setStatus(): Yayının durum mesajını değiştirir (örn. "Streaming started").
+- addStreamUrl(): Yeni stream URL’sini listeye ekler, varsa tekrar eklemez.
+- markStreamStopped(): Yayın durduğunda listeden kaldırır ve aktif URL eşleşiyorsa streaming durumunu kapatır.
+
+Kullanıcı yönetimi:
+- loadUsername(): Secure Storage’dan kullanıcı adını yükler ve notifyListeners ile UI’yı günceller.
+- setUsername(): Kullanıcı adını değiştirir ve storage’a kaydeder.
+
+Backend entegrasyonu:
+- fetchUserStreams(): Kullanıcının mevcut streamlerini backend’den çeker ve listeye ekler.
+- addStreamBackend(): Yeni bir stream URL’sini backend’e ekler.
+- stopStreamBackend(): Yayın durdurulduğunda backend’e bildirir.
+
+NATS sistemi (gerçek zamanlı bildirimler için):
+- initNats(): NATS server’a bağlanır, kullanıcıya özel subject üzerinden yayın ekleme/durdurma mesajlarını dinler.
+- publishStream(): Yayın başladığında veya durduğunda NATS ile diğer client’lara bildirir.
+- disposeNats(): NATS bağlantısını kapatır ve aboneliği iptal eder.
+- _clientUnsub(): NATS subscription’ı güvenli şekilde kaldırır.
+
+Diğer yardımcı fonksiyonlar:
+- _getFormattedTime(): Tarih ve saati "YYYY-MM-DD HH:MM:SS" formatında döndürür.
+- loadAllValues(): Daha önce saklanmış streaming bilgilerini storage’dan yükler.
+
+Genel olarak, StreamState:
+- UI’ya gerçek zamanlı yayın bilgilerini sağlar.
+- Backend ve NATS ile senkronizasyonu sağlar.
+- Aktif yayını yönetir ve storage ile durumu kalıcı hâle getirir.
+*/
+
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';

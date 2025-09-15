@@ -1,3 +1,14 @@
+/*
+AuthService sınıfı, uygulamanın kimlik doğrulama ve kullanıcı yönetimi işlemlerini gerçekleştirir.
+- login(): Kullanıcının kullanıcı adı ve şifresi ile giriş yapmasını sağlar. Başarılı olursa token ve userId’i güvenli depolamaya kaydeder.
+- register(): Yeni kullanıcı kaydı oluşturur ve token ile userId’i saklar.
+- updateProfile(): Kullanıcının kullanıcı adı veya şifresini günceller ve StreamState üzerinde gerekli senkronizasyonu sağlar.
+- logout(): Kullanıcının token ve bilgilerini güvenli depolamadan silerek çıkış yapmasını sağlar.
+- getCurrentUser(): Aktif kullanıcı bilgilerini token ile backend’den alır.
+- getToken(): Saklanan token’i getirir.
+Bu servis, uygulama genelinde kullanıcı doğrulaması ve profil yönetimi için merkezi bir noktadır.
+*/
+
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:untitled1/Providers/StreamState.dart';

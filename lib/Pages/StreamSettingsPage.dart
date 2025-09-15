@@ -1,3 +1,9 @@
+// StreamSettingsPage:
+// Kullanıcıya çözünürlük, FPS ve bitrate ayarlarını seçme imkanı verir.
+// Apply butonuna basıldığında seçilen değerler ana RTSP kontrol sayfasına iletilir
+// ve kullanıcı bir SnackBar ile bilgilendirilir.
+// UI gradient arka plan ve beyaz kutu efekti ile tasarlanmıştır.
+
 import 'package:flutter/material.dart';
 import '../Widgets/CustomButton.dart';
 import '../Widgets/NotificationHelper.dart';

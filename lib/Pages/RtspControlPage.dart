@@ -1,3 +1,10 @@
+// RtspControlPage:
+// Kullanıcıya RTSP streamleri başlatma, durdurma ve izleme imkanı sağlar.
+// StreamState üzerinden aktif stream durumu yönetilir.
+// Kullanıcı profili, stream ayarları ve logout işlemleri Drawer üzerinden yapılabilir.
+// Video player Android native view ile gösterilir.
+// UI’da gradient arka plan, özel butonlar ve zaman göstergesi bulunur.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:untitled1/Pages/ProfileEditPage.dart';

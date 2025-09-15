@@ -1,3 +1,10 @@
+// ProfileEditPage:
+// Kullanıcının kullanıcı adı ve şifresini değiştirmesini sağlayan sayfa.
+// Açılırken mevcut kullanıcı adı Provider’dan alınıp TextField’a doldurulur.
+// Güncelle butonuna basıldığında backend’e istek atılır, işlem süresince loading göstergesi gösterilir.
+// İşlem başarılı olursa SnackBar ile mesaj gösterilir ve şifre alanı temizlenir.
+// UI tarafında gradient arka plan, özel buton ve geri dönme ikonu kullanılmıştır.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../Services/AuthService.dart';

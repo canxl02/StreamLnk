@@ -1,3 +1,9 @@
+// SplashPage:
+// Uygulama açıldığında kullanıcıya 2 saniyelik fade-in animasyonlu bir logo gösterir.
+// 5 saniye sonra otomatik olarak LoginPage’e yönlendirir.
+// UI’da gradient arka plan ve merkezde logo yer alır.
+// Animasyon controller, bellekte sızıntı olmaması için dispose edilir.
+
 import 'package:flutter/material.dart';
 import 'LoginPage.dart';
 
